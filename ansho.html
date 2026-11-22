@@ -11,7 +11,7 @@ const ORDER=['LU','LI','ST','SP','HT','SI','BL','KI','PC','TE','GB','LR','GV','C
 const LABELS={LU:'手の太陰肺経',LI:'手の陽明大腸経',ST:'足の陽明胃経',SP:'足の太陰脾経',HT:'手の少陰心経',SI:'手の太陽小腸経',BL:'足の太陽膀胱経',KI:'足の少陰腎経',PC:'手の厥陰心包経',TE:'手の少陽三焦経',GB:'足の少陽胆経',LR:'足の厥陰肝経',GV:'督脈',CV:'任脈'};
 function el(id){return document.getElementById(id);}
 var groups={},current='LU',index=0,reveal=false,started=false;
-var specialVisible=false,clinicalVisible=false;try{specialVisible=localStorage.getItem('keiketsu_special')==='1';clinicalVisible=localStorage.getItem('keiketsu_clinical')==='1';}catch(e){}
+var specialVisible=false,clinicalVisible=false;try{reveal=localStorage.getItem('keiketsu_location')==='1';specialVisible=localStorage.getItem('keiketsu_special')==='1';clinicalVisible=localStorage.getItem('keiketsu_clinical')==='1';}catch(e){}
 for(var a=0;a<ORDER.length;a++){var k=ORDER[a];groups[k]=DATA.filter(function(p){return p.code.slice(0,k.length)===k && /^\d+$/.test(p.code.slice(k.length));});}
 function draw(){
  var list=groups[current],p=list[index];
@@ -29,7 +29,7 @@ function draw(){
  el('clinicalText').hidden=!clinicalVisible;
  el('clinicalToggle').textContent=clinicalVisible?'非表示にする':'表示する';
  el('clinicalBox').querySelector('.disclaimer').hidden=!clinicalVisible;
- if(!started){el('counter').textContent='開始前';el('name').textContent='スタートを押してください';el('code').textContent='';el('progress').style.width='0%';el('toggle').textContent='取穴説明を表示';return;}
+ if(!started){el('counter').textContent='開始前';el('name').textContent='スタートを押してください';el('code').textContent='';el('progress').style.width='0%';el('toggle').textContent=reveal?'取穴説明を隠す':'取穴説明を表示';return;}
  el('counter').textContent=(index+1)+' / '+list.length+'穴';
  el('name').textContent=(index+1)+'. '+p.name;el('code').textContent=p.code;
  el('progress').style.width=(100*(index+1)/list.length)+'%';
@@ -39,16 +39,16 @@ function draw(){
  [['取穴部位',p.location],['取り方',p.method],['関連事項',p.related]].forEach(function(pair){if(!pair[1])return;var h=document.createElement('h2');h.textContent=pair[0];var t=document.createElement('p');t.textContent=pair[1];wrap.appendChild(h);wrap.appendChild(t);});
  el('details').appendChild(wrap);
 }
-function randomPoint(){var list=groups[current],n=index;started=true;if(list.length>1){while(n===index)n=Math.floor(Math.random()*list.length);index=n;}reveal=false;draw();}
+function randomPoint(){var list=groups[current],n=index;started=true;if(list.length>1){while(n===index)n=Math.floor(Math.random()*list.length);index=n;}draw();}
 function init(){
  try{
   for(var a=0;a<ORDER.length;a++){var k=ORDER[a],opt=document.createElement('option');opt.value=k;opt.textContent=LABELS[k]+'（'+groups[k].length+'穴）';el('meridian').appendChild(opt);}
-  el('meridian').addEventListener('change',function(){current=el('meridian').value;index=0;reveal=false;started=false;draw();});
-  el('start').addEventListener('click',function(){current=el('meridian').value;index=0;reveal=false;started=true;draw();});
-  el('reset').addEventListener('click',function(){index=0;reveal=false;started=false;draw();});
-  el('next').addEventListener('click',function(){if(!started)return;if(index<groups[current].length-1){index++;reveal=false;draw();}});
-  el('prev').addEventListener('click',function(){if(!started)return;if(index>0){index--;reveal=false;draw();}});
-  el('toggle').addEventListener('click',function(){if(!started)return;reveal=!reveal;draw();});
+  el('meridian').addEventListener('change',function(){current=el('meridian').value;index=0;started=false;draw();});
+  el('start').addEventListener('click',function(){current=el('meridian').value;index=0;started=true;draw();});
+  el('reset').addEventListener('click',function(){index=0;started=false;draw();});
+  el('next').addEventListener('click',function(){if(!started)return;if(index<groups[current].length-1){index++;draw();}});
+  el('prev').addEventListener('click',function(){if(!started)return;if(index>0){index--;draw();}});
+  el('toggle').addEventListener('click',function(){if(!started)return;reveal=!reveal;try{localStorage.setItem('keiketsu_location',reveal?'1':'0');}catch(e){}draw();});
   el('random').addEventListener('click',randomPoint);
   el('specialToggle').addEventListener('click',function(){specialVisible=!specialVisible;try{localStorage.setItem('keiketsu_special',specialVisible?'1':'0');}catch(e){}draw();});
   el('clinicalToggle').addEventListener('click',function(){clinicalVisible=!clinicalVisible;try{localStorage.setItem('keiketsu_clinical',clinicalVisible?'1':'0');}catch(e){}draw();});
